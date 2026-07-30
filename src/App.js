@@ -1,38 +1,50 @@
 import { useState, useEffect } from 'react';
-import { db } from './firebase';
-import { collection, addDoc, getDocs, updateDoc, doc, deleteDoc } from 'firebase/firestore';
+import { db, auth } from './firebase';
+import { collection, addDoc, getDocs, updateDoc, doc, deleteDoc, query, where } from 'firebase/firestore';
+import { signOut, onAuthStateChanged } from 'firebase/auth';
+import Auth from './Auth';
 
 function App() {
+  const [user, setUser] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(true);
 
-  // Загружаем таски при открытии приложения
+  // Проверяем авторизацию
   useEffect(() => {
-    loadTasks();
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setLoading(false);
+      if (currentUser) {
+        loadTasks(currentUser.uid);
+      } else {
+        setTasks([]);
+      }
+    });
+    return unsubscribe;
   }, []);
 
-  const loadTasks = async () => {
+  const loadTasks = async (userId) => {
     try {
-      const querySnapshot = await getDocs(collection(db, 'tasks'));
+      const q = query(collection(db, 'tasks'), where('userId', '==', userId));
+      const querySnapshot = await getDocs(q);
       const loadedTasks = [];
       querySnapshot.forEach((doc) => {
         loadedTasks.push({ id: doc.id, ...doc.data() });
       });
       setTasks(loadedTasks);
-      setLoading(false);
     } catch (error) {
       console.error('Ошибка загрузки:', error);
-      setLoading(false);
     }
   };
 
   const addTask = async () => {
-    if (input.trim()) {
+    if (input.trim() && user) {
       try {
         const docRef = await addDoc(collection(db, 'tasks'), {
           text: input,
           done: false,
+          userId: user.uid,
           createdAt: new Date()
         });
         setTasks([...tasks, { id: docRef.id, text: input, done: false }]);
@@ -66,11 +78,31 @@ function App() {
     }
   };
 
+  const handleLogout = async () => {
+    await signOut(auth);
+  };
+
   if (loading) return <div style={{ padding: '20px' }}>Загрузка...</div>;
 
+  // Если не авторизован — показываем экран входа
+  if (!user) {
+    return <Auth onSuccess={() => {}} />;
+  }
+
+  // Если авторизован — показываем task tracker
   return (
     <div style={{ padding: '20px', maxWidth: '500px', margin: '0 auto' }}>
-      <h1>📋 Task Tracker</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+        <h1>📋 Task Tracker</h1>
+        <button 
+          onClick={handleLogout}
+          style={{ padding: '10px 15px', background: '#ff6b6b', color: 'white', border: 'none', cursor: 'pointer' }}
+        >
+          Выход
+        </button>
+      </div>
+
+      <p style={{ color: '#666', marginBottom: '20px' }}>Email: {user.email}</p>
       
       <div style={{ marginBottom: '20px' }}>
         <input
