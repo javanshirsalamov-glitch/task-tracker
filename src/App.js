@@ -132,6 +132,10 @@ function App() {
     setUserNickname('');
   };
 
+  const isMobile = window.innerWidth < 768;
+  const maxWidth = isMobile ? '100%' : '600px';
+  const padding = isMobile ? '10px' : '20px';
+
   if (loading) return <div style={{ padding: '20px' }}>Загрузка...</div>;
 
   if (!user) {
@@ -144,41 +148,46 @@ function App() {
     <div style={{
       minHeight: '100vh',
       background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-      padding: '20px',
+      padding: padding,
       fontFamily: 'system-ui, -apple-system, sans-serif'
     }}>
-      <div style={{ maxWidth: '600px', margin: '0 auto' }}>
+      <div style={{ maxWidth: maxWidth, margin: '0 auto' }}>
+        {/* Заголовок */}
         <div style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: '30px',
+          marginBottom: isMobile ? '15px' : '30px',
           background: 'white',
-          padding: '20px',
+          padding: padding,
           borderRadius: '15px',
-          boxShadow: '0 10px 30px rgba(0,0,0,0.2)'
+          boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
+          flexWrap: 'wrap',
+          gap: '10px'
         }}>
-          <div>
+          <div style={{ flex: isMobile ? '1 1 100%' : 'auto' }}>
             <h1 style={{ 
-              margin: '0 0 10px 0',
-              fontSize: '28px',
+              margin: '0 0 5px 0',
+              fontSize: isMobile ? '24px' : '28px',
               color: '#333'
             }}>📋 Task Tracker</h1>
-            <p style={{ margin: '0', color: '#999', fontSize: '14px' }}>
+            <p style={{ margin: '0', color: '#999', fontSize: isMobile ? '12px' : '14px' }}>
               {userNickname} • <strong>{userRole}</strong>
             </p>
           </div>
           <button 
             onClick={handleLogout}
             style={{ 
-              padding: '10px 20px', 
+              padding: isMobile ? '8px 15px' : '10px 20px', 
               background: '#ff6b6b', 
               color: 'white', 
               border: 'none', 
               cursor: 'pointer',
               borderRadius: '8px',
               fontWeight: 'bold',
-              transition: 'all 0.3s'
+              fontSize: isMobile ? '14px' : '16px',
+              transition: 'all 0.3s',
+              flex: isMobile ? '1 1 auto' : 'auto'
             }}
             onMouseOver={(e) => e.target.style.background = '#ff5252'}
             onMouseOut={(e) => e.target.style.background = '#ff6b6b'}
@@ -187,11 +196,12 @@ function App() {
           </button>
         </div>
 
+        {/* Форма добавления таска */}
         <div style={{
           background: 'white',
-          padding: '20px',
+          padding: padding,
           borderRadius: '15px',
-          marginBottom: '20px',
+          marginBottom: isMobile ? '15px' : '20px',
           boxShadow: '0 10px 30px rgba(0,0,0,0.2)'
         }}>
           <input
@@ -201,9 +211,9 @@ function App() {
             onKeyPress={(e) => e.key === 'Enter' && addTask()}
             placeholder="Введи новый таск..."
             style={{ 
-              padding: '12px', 
+              padding: isMobile ? '12px' : '12px', 
               width: '100%', 
-              fontSize: '16px', 
+              fontSize: isMobile ? '16px' : '16px', 
               boxSizing: 'border-box',
               border: '2px solid #e0e0e0',
               borderRadius: '8px',
@@ -219,11 +229,11 @@ function App() {
             onChange={(e) => setAssignTo(e.target.value)}
             style={{
               width: '100%',
-              padding: '12px',
+              padding: isMobile ? '12px' : '12px',
               marginBottom: '10px',
               border: '2px solid #e0e0e0',
               borderRadius: '8px',
-              fontSize: '16px',
+              fontSize: isMobile ? '16px' : '16px',
               boxSizing: 'border-box',
               outline: 'none'
             }}
@@ -237,14 +247,14 @@ function App() {
             onClick={addTask}
             style={{ 
               width: '100%',
-              padding: '12px', 
+              padding: isMobile ? '12px' : '12px', 
               background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
               color: 'white',
               border: 'none',
               borderRadius: '8px',
               cursor: 'pointer',
               fontWeight: 'bold',
-              fontSize: '16px',
+              fontSize: isMobile ? '16px' : '16px',
               transition: 'all 0.3s'
             }}
             onMouseOver={(e) => e.target.style.transform = 'translateY(-2px)'}
@@ -254,31 +264,33 @@ function App() {
           </button>
         </div>
 
+        {/* Статистика */}
         {tasks.length > 0 && (
           <div style={{
             background: 'white',
-            padding: '15px',
+            padding: isMobile ? '12px' : '15px',
             borderRadius: '10px',
-            marginBottom: '20px',
+            marginBottom: isMobile ? '15px' : '20px',
             textAlign: 'center',
-            fontSize: '14px',
+            fontSize: isMobile ? '13px' : '14px',
             color: '#666'
           }}>
             Выполнено: <strong>{completedCount}</strong> из <strong>{tasks.length}</strong>
           </div>
         )}
 
+        {/* Список тасков */}
         <div>
           {tasks.length === 0 ? (
             <div style={{
               background: 'white',
-              padding: '40px',
+              padding: isMobile ? '30px 15px' : '40px',
               borderRadius: '15px',
               textAlign: 'center',
               color: '#999'
             }}>
-              <p style={{ fontSize: '18px' }}>📝 Нет тасков</p>
-              <p>Создай первый таск и начни работать!</p>
+              <p style={{ fontSize: isMobile ? '16px' : '18px', margin: '0 0 10px 0' }}>📝 Нет тасков</p>
+              <p style={{ fontSize: isMobile ? '14px' : '16px', margin: '0' }}>Создай первый таск!</p>
             </div>
           ) : (
             tasks.map(task => (
@@ -286,8 +298,8 @@ function App() {
                 key={task.id}
                 style={{
                   background: 'white',
-                  padding: '15px',
-                  marginBottom: '10px',
+                  padding: isMobile ? '12px' : '15px',
+                  marginBottom: isMobile ? '8px' : '10px',
                   borderRadius: '10px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -296,20 +308,20 @@ function App() {
                   borderLeft: task.done ? '5px solid #4caf50' : '5px solid #667eea',
                   opacity: task.done ? 0.7 : 1
                 }}
-                onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
-                onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
                   <div
                     onClick={() => toggleTask(task.id)}
                     style={{
                       flex: 1,
                       cursor: 'pointer',
                       textDecoration: task.done ? 'line-through' : 'none',
-                      color: task.done ? '#999' : '#333'
+                      color: task.done ? '#999' : '#333',
+                      fontSize: isMobile ? '14px' : '16px',
+                      wordBreak: 'break-word'
                     }}
                   >
-                    <span style={{ marginRight: '10px' }}>
+                    <span style={{ marginRight: '8px' }}>
                       {task.done ? '✅' : '⭕'}
                     </span>
                     {task.text}
@@ -317,14 +329,15 @@ function App() {
                   <button
                     onClick={() => deleteTask(task.id)}
                     style={{
-                      padding: '5px 10px',
-                      marginLeft: '10px',
+                      padding: isMobile ? '6px 8px' : '8px 12px',
+                      minWidth: isMobile ? '32px' : 'auto',
                       background: '#ff6b6b',
                       color: 'white',
                       border: 'none',
                       cursor: 'pointer',
                       borderRadius: '6px',
-                      transition: 'all 0.3s'
+                      transition: 'all 0.3s',
+                      fontSize: isMobile ? '14px' : '16px'
                     }}
                     onMouseOver={(e) => e.target.style.background = '#ff5252'}
                     onMouseOut={(e) => e.target.style.background = '#ff6b6b'}
@@ -333,19 +346,20 @@ function App() {
                   </button>
                 </div>
 
-                <div style={{ marginTop: '10px', display: 'flex', gap: '10px', alignItems: 'center', fontSize: '12px' }}>
-                  <span style={{ color: '#666' }}>
+                <div style={{ marginTop: '10px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: isMobile ? '11px' : '12px', color: '#666' }}>
                     {task.assignedTo ? `Назначено: ${task.assignedTo}` : 'Не назначено'}
                   </span>
                   <select
                     value={task.assignedTo || ''}
                     onChange={(e) => reassignTask(task.id, e.target.value)}
                     style={{
-                      padding: '4px',
-                      fontSize: '12px',
+                      padding: isMobile ? '6px 4px' : '8px',
+                      fontSize: isMobile ? '11px' : '12px',
                       border: '1px solid #ddd',
                       borderRadius: '4px',
-                      cursor: 'pointer'
+                      cursor: 'pointer',
+                      flex: isMobile ? '1 1 auto' : 'auto'
                     }}
                   >
                     <option value="">Переназначить...</option>
