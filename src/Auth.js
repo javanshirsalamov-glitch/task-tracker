@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from './firebase';
+import { auth, db } from './firebase';
+import { addDoc, collection } from 'firebase/firestore';
 
 function Auth({ onSuccess }) {
   const [email, setEmail] = useState('');
@@ -16,7 +17,14 @@ function Auth({ onSuccess }) {
       if (isLogin) {
         await signInWithEmailAndPassword(auth, email, password);
       } else {
-        await createUserWithEmailAndPassword(auth, email, password);
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        // Сохраняем пользователя в базе
+        await addDoc(collection(db, 'users'), {
+          uid: userCredential.user.uid,
+          email: email,
+          role: 'user',
+          createdAt: new Date()
+        });
       }
       onSuccess();
     } catch (err) {

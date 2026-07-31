@@ -3,33 +3,46 @@ import { db, auth } from './firebase';
 import { collection, addDoc, getDocs, updateDoc, doc, deleteDoc, query, where } from 'firebase/firestore';
 import { signOut, onAuthStateChanged } from 'firebase/auth';
 import Auth from './Auth';
+import AdminPanel from './AdminPanel';
 
 function App() {
   const [user, setUser] = useState(null);
+  const [userRole, setUserRole] = useState('user');
   const [tasks, setTasks] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
-      setLoading(false);
       if (currentUser) {
+        const usersRef = collection(db, 'users');
+        const q = query(usersRef, where('email', '==', currentUser.email));
+        const querySnapshot = await getDocs(q);
+        
+        if (!querySnapshot.empty) {
+          const userData = querySnapshot.docs[0].data();
+          setUserRole(userData.role || 'user');
+        }
+        
         loadTasks(currentUser.uid);
       } else {
         setTasks([]);
       }
+      setLoading(false);
     });
     return unsubscribe;
   }, []);
 
   const loadTasks = async (userId) => {
     try {
-      const q = query(collection(db, 'tasks'), where('userId', '==', userId));
-      const querySnapshot = await getDocs(q);
+      const querySnapshot = await getDocs(collection(db, 'tasks'));
       const loadedTasks = [];
       querySnapshot.forEach((doc) => {
-        loadedTasks.push({ id: doc.id, ...doc.data() });
+        const task = doc.data();
+        if (userRole === 'admin' || task.userId === userId) {
+          loadedTasks.push({ id: doc.id, ...task });
+        }
       });
       setTasks(loadedTasks);
     } catch (error) {
@@ -46,7 +59,7 @@ function App() {
           userId: user.uid,
           createdAt: new Date()
         });
-        setTasks([...tasks, { id: docRef.id, text: input, done: false }]);
+        setTasks([...tasks, { id: docRef.id, text: input, done: false, userId: user.uid }]);
         setInput('');
       } catch (error) {
         console.error('Ошибка добавления:', error);
@@ -79,6 +92,7 @@ function App() {
 
   const handleLogout = async () => {
     await signOut(auth);
+    setUserRole('user');
   };
 
   if (loading) return <div style={{ padding: '20px' }}>Загрузка...</div>;
@@ -97,7 +111,6 @@ function App() {
       fontFamily: 'system-ui, -apple-system, sans-serif'
     }}>
       <div style={{ maxWidth: '600px', margin: '0 auto' }}>
-        {/* Заголовок */}
         <div style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -115,7 +128,7 @@ function App() {
               color: '#333'
             }}>📋 Task Tracker</h1>
             <p style={{ margin: '0', color: '#999', fontSize: '14px' }}>
-              {user.email}
+              {user.email} • <strong>{userRole}</strong>
             </p>
           </div>
           <button 
@@ -137,7 +150,6 @@ function App() {
           </button>
         </div>
 
-        {/* Форма добавления таска */}
         <div style={{
           background: 'white',
           padding: '20px',
@@ -186,7 +198,6 @@ function App() {
           </button>
         </div>
 
-        {/* Статистика */}
         {tasks.length > 0 && (
           <div style={{
             background: 'white',
@@ -201,7 +212,6 @@ function App() {
           </div>
         )}
 
-        {/* Список тасков */}
         <div>
           {tasks.length === 0 ? (
             <div style={{
@@ -269,6 +279,8 @@ function App() {
             ))
           )}
         </div>
+
+        {userRole === 'admin' && <AdminPanel />}
       </div>
     </div>
   );
