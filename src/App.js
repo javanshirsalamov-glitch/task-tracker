@@ -15,29 +15,41 @@ function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
-      if (currentUser) {
-        const usersRef = collection(db, 'users');
-        const q = query(usersRef, where('email', '==', currentUser.email));
-        const querySnapshot = await getDocs(q);
-        
-        if (!querySnapshot.empty) {
-          const userData = querySnapshot.docs[0].data();
-          setUserRole(userData.role || 'user');
-        }
-        
-        loadTasks(currentUser.uid);
-      } else {
-        setTasks([]);
+      useEffect(() => {
+  const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+    setUser(currentUser);
+    if (currentUser) {
+      // Загружаем роль пользователя
+      const usersRef = collection(db, 'users');
+      const q = query(usersRef, where('email', '==', currentUser.email));
+      const querySnapshot = await getDocs(q);
+      
+      if (!querySnapshot.empty) {
+        const userData = querySnapshot.docs[0].data();
+        setUserRole(userData.role || 'user');
       }
-      setLoading(false);
-    });
-    return unsubscribe;
-  }, []);
-
-  const loadTasks = async (userId) => {
-    try {
-      const querySnapshot = await getDocs(collection(db, 'tasks'));
-      const loadedTasks = [];
+      
+      // Загружаем таски
+      try {
+        const tasksSnapshot = await getDocs(collection(db, 'tasks'));
+        const loadedTasks = [];
+        tasksSnapshot.forEach((doc) => {
+          const task = doc.data();
+          if (userData?.role === 'admin' || task.userId === currentUser.uid) {
+            loadedTasks.push({ id: doc.id, ...task });
+          }
+        });
+        setTasks(loadedTasks);
+      } catch (error) {
+        console.error('Ошибка загрузки:', error);
+      }
+    } else {
+      setTasks([]);
+    }
+    setLoading(false);
+  });
+  return unsubscribe;
+}, []);
       querySnapshot.forEach((doc) => {
         const task = doc.data();
         if (userRole === 'admin' || task.userId === userId) {
