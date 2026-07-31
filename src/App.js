@@ -10,7 +10,6 @@ function App() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(true);
 
-  // Проверяем авторизацию
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
@@ -84,86 +83,192 @@ function App() {
 
   if (loading) return <div style={{ padding: '20px' }}>Загрузка...</div>;
 
-  // Если не авторизован — показываем экран входа
   if (!user) {
     return <Auth onSuccess={() => {}} />;
   }
 
-  // Если авторизован — показываем task tracker
+  const completedCount = tasks.filter(t => t.done).length;
+
   return (
-    <div style={{ padding: '20px', maxWidth: '500px', margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <h1>📋 Task Tracker</h1>
-        <button 
-          onClick={handleLogout}
-          style={{ padding: '10px 15px', background: '#ff6b6b', color: 'white', border: 'none', cursor: 'pointer' }}
-        >
-          Выход
-        </button>
-      </div>
+    <div style={{
+      minHeight: '100vh',
+      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      padding: '20px',
+      fontFamily: 'system-ui, -apple-system, sans-serif'
+    }}>
+      <div style={{ maxWidth: '600px', margin: '0 auto' }}>
+        {/* Заголовок */}
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '30px',
+          background: 'white',
+          padding: '20px',
+          borderRadius: '15px',
+          boxShadow: '0 10px 30px rgba(0,0,0,0.2)'
+        }}>
+          <div>
+            <h1 style={{ 
+              margin: '0 0 10px 0',
+              fontSize: '28px',
+              color: '#333'
+            }}>📋 Task Tracker</h1>
+            <p style={{ margin: '0', color: '#999', fontSize: '14px' }}>
+              {user.email}
+            </p>
+          </div>
+          <button 
+            onClick={handleLogout}
+            style={{ 
+              padding: '10px 20px', 
+              background: '#ff6b6b', 
+              color: 'white', 
+              border: 'none', 
+              cursor: 'pointer',
+              borderRadius: '8px',
+              fontWeight: 'bold',
+              transition: 'all 0.3s'
+            }}
+            onMouseOver={(e) => e.target.style.background = '#ff5252'}
+            onMouseOut={(e) => e.target.style.background = '#ff6b6b'}
+          >
+            Выход
+          </button>
+        </div>
 
-      <p style={{ color: '#666', marginBottom: '20px' }}>Email: {user.email}</p>
-      
-      <div style={{ marginBottom: '20px' }}>
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyPress={(e) => e.key === 'Enter' && addTask()}
-          placeholder="Введи новый таск..."
-          style={{ padding: '10px', width: '100%', fontSize: '16px', boxSizing: 'border-box' }}
-        />
-        <button 
-          onClick={addTask}
-          style={{ padding: '10px 20px', marginTop: '10px', cursor: 'pointer' }}
-        >
-          Добавить
-        </button>
-      </div>
+        {/* Форма добавления таска */}
+        <div style={{
+          background: 'white',
+          padding: '20px',
+          borderRadius: '15px',
+          marginBottom: '20px',
+          boxShadow: '0 10px 30px rgba(0,0,0,0.2)'
+        }}>
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyPress={(e) => e.key === 'Enter' && addTask()}
+            placeholder="Введи новый таск..."
+            style={{ 
+              padding: '12px', 
+              width: '100%', 
+              fontSize: '16px', 
+              boxSizing: 'border-box',
+              border: '2px solid #e0e0e0',
+              borderRadius: '8px',
+              marginBottom: '10px',
+              outline: 'none',
+              transition: 'all 0.3s'
+            }}
+            onFocus={(e) => e.target.style.borderColor = '#667eea'}
+            onBlur={(e) => e.target.style.borderColor = '#e0e0e0'}
+          />
+          <button 
+            onClick={addTask}
+            style={{ 
+              width: '100%',
+              padding: '12px', 
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              color: 'white',
+              border: 'none',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              fontWeight: 'bold',
+              fontSize: '16px',
+              transition: 'all 0.3s'
+            }}
+            onMouseOver={(e) => e.target.style.transform = 'translateY(-2px)'}
+            onMouseOut={(e) => e.target.style.transform = 'translateY(0)'}
+          >
+            ➕ Добавить
+          </button>
+        </div>
 
-      <div>
-        {tasks.length === 0 ? (
-          <p style={{ color: '#999' }}>Нет тасков. Создай первый!</p>
-        ) : (
-          tasks.map(task => (
-            <div 
-              key={task.id}
-              style={{
-                padding: '10px',
-                margin: '5px 0',
-                background: task.done ? '#e8f5e9' : '#fff',
-                border: '1px solid #ddd',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center'
-              }}
-            >
-              <div
-                onClick={() => toggleTask(task.id)}
-                style={{
-                  flex: 1,
-                  cursor: 'pointer',
-                  textDecoration: task.done ? 'line-through' : 'none'
-                }}
-              >
-                {task.text}
-              </div>
-              <button
-                onClick={() => deleteTask(task.id)}
-                style={{
-                  padding: '5px 10px',
-                  marginLeft: '10px',
-                  background: '#ff6b6b',
-                  color: 'white',
-                  border: 'none',
-                  cursor: 'pointer'
-                }}
-              >
-                ✕
-              </button>
-            </div>
-          ))
+        {/* Статистика */}
+        {tasks.length > 0 && (
+          <div style={{
+            background: 'white',
+            padding: '15px',
+            borderRadius: '10px',
+            marginBottom: '20px',
+            textAlign: 'center',
+            fontSize: '14px',
+            color: '#666'
+          }}>
+            Выполнено: <strong>{completedCount}</strong> из <strong>{tasks.length}</strong>
+          </div>
         )}
+
+        {/* Список тасков */}
+        <div>
+          {tasks.length === 0 ? (
+            <div style={{
+              background: 'white',
+              padding: '40px',
+              borderRadius: '15px',
+              textAlign: 'center',
+              color: '#999'
+            }}>
+              <p style={{ fontSize: '18px' }}>📝 Нет тасков</p>
+              <p>Создай первый таск и начни работать!</p>
+            </div>
+          ) : (
+            tasks.map(task => (
+              <div 
+                key={task.id}
+                style={{
+                  background: 'white',
+                  padding: '15px',
+                  marginBottom: '10px',
+                  borderRadius: '10px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  boxShadow: '0 5px 15px rgba(0,0,0,0.1)',
+                  transition: 'all 0.3s',
+                  borderLeft: task.done ? '5px solid #4caf50' : '5px solid #667eea',
+                  opacity: task.done ? 0.7 : 1
+                }}
+                onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
+                onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
+              >
+                <div
+                  onClick={() => toggleTask(task.id)}
+                  style={{
+                    flex: 1,
+                    cursor: 'pointer',
+                    textDecoration: task.done ? 'line-through' : 'none',
+                    color: task.done ? '#999' : '#333'
+                  }}
+                >
+                  <span style={{ marginRight: '10px' }}>
+                    {task.done ? '✅' : '⭕'}
+                  </span>
+                  {task.text}
+                </div>
+                <button
+                  onClick={() => deleteTask(task.id)}
+                  style={{
+                    padding: '8px 12px',
+                    marginLeft: '10px',
+                    background: '#ff6b6b',
+                    color: 'white',
+                    border: 'none',
+                    cursor: 'pointer',
+                    borderRadius: '6px',
+                    transition: 'all 0.3s'
+                  }}
+                  onMouseOver={(e) => e.target.style.background = '#ff5252'}
+                  onMouseOut={(e) => e.target.style.background = '#ff6b6b'}
+                >
+                  ✕
+                </button>
+              </div>
+            ))
+          )}
+        </div>
       </div>
     </div>
   );
