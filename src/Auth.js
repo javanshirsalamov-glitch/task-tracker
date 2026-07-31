@@ -6,6 +6,7 @@ import { addDoc, collection } from 'firebase/firestore';
 function Auth({ onSuccess }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [nickname, setNickname] = useState('');
   const [isLogin, setIsLogin] = useState(true);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -17,11 +18,16 @@ function Auth({ onSuccess }) {
       if (isLogin) {
         await signInWithEmailAndPassword(auth, email, password);
       } else {
+        if (!nickname.trim()) {
+          setError('Введи никнейм!');
+          setLoading(false);
+          return;
+        }
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        // Сохраняем пользователя в базе
         await addDoc(collection(db, 'users'), {
           uid: userCredential.user.uid,
           email: email,
+          nickname: nickname,
           role: 'user',
           createdAt: new Date()
         });
@@ -81,6 +87,28 @@ function Auth({ onSuccess }) {
           onFocus={(e) => e.target.style.borderColor = '#667eea'}
           onBlur={(e) => e.target.style.borderColor = '#e0e0e0'}
         />
+
+        {!isLogin && (
+          <input
+            type="text"
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            placeholder="Никнейм"
+            style={{ 
+              width: '100%', 
+              padding: '12px', 
+              marginBottom: '15px', 
+              boxSizing: 'border-box',
+              border: '2px solid #e0e0e0',
+              borderRadius: '8px',
+              fontSize: '16px',
+              transition: 'all 0.3s',
+              outline: 'none'
+            }}
+            onFocus={(e) => e.target.style.borderColor = '#667eea'}
+            onBlur={(e) => e.target.style.borderColor = '#e0e0e0'}
+          />
+        )}
         
         <input
           type="password"
@@ -126,7 +154,11 @@ function Auth({ onSuccess }) {
         </button>
 
         <button
-          onClick={() => setIsLogin(!isLogin)}
+          onClick={() => {
+            setIsLogin(!isLogin);
+            setNickname('');
+            setError('');
+          }}
           style={{ 
             width: '100%', 
             padding: '12px', 

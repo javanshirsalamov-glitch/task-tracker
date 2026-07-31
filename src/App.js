@@ -8,8 +8,11 @@ import AdminPanel from './AdminPanel';
 function App() {
   const [user, setUser] = useState(null);
   const [userRole, setUserRole] = useState('user');
+  const [userNickname, setUserNickname] = useState('');
   const [tasks, setTasks] = useState([]);
+  const [users, setUsers] = useState([]);
   const [input, setInput] = useState('');
+  const [assignTo, setAssignTo] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -21,17 +24,28 @@ function App() {
         const querySnapshot = await getDocs(q);
         
         let role = 'user';
+        let nickname = 'Безымянный';
         if (!querySnapshot.empty) {
-          role = querySnapshot.docs[0].data().role || 'user';
+          const userData = querySnapshot.docs[0].data();
+          role = userData.role || 'user';
+          nickname = userData.nickname || 'Безымянный';
           setUserRole(role);
+          setUserNickname(nickname);
         }
         
         try {
+          const usersSnapshot = await getDocs(collection(db, 'users'));
+          const loadedUsers = [];
+          usersSnapshot.forEach((doc) => {
+            loadedUsers.push({ id: doc.id, ...doc.data() });
+          });
+          setUsers(loadedUsers);
+
           const tasksSnapshot = await getDocs(collection(db, 'tasks'));
           const loadedTasks = [];
           tasksSnapshot.forEach((doc) => {
             const task = doc.data();
-            if (role === 'admin' || task.userId === currentUser.uid) {
+            if (role === 'admin' || task.userId === currentUser.uid || task.assignedTo === nickname) {
               loadedTasks.push({ id: doc.id, ...task });
             }
           });
@@ -54,10 +68,22 @@ function App() {
           text: input,
           done: false,
           userId: user.uid,
+          userEmail: user.email,
+          userName: userNickname,
+          assignedTo: assignTo || null,
           createdAt: new Date()
         });
-        setTasks([...tasks, { id: docRef.id, text: input, done: false, userId: user.uid }]);
+        setTasks([...tasks, { 
+          id: docRef.id, 
+          text: input, 
+          done: false, 
+          userId: user.uid,
+          userEmail: user.email,
+          userName: userNickname,
+          assignedTo: assignTo || null 
+        }]);
         setInput('');
+        setAssignTo('');
       } catch (error) {
         console.error('Ошибка добавления:', error);
       }
@@ -78,6 +104,19 @@ function App() {
     }
   };
 
+  const reassignTask = async (id, newAssignee) => {
+    try {
+      await updateDoc(doc(db, 'tasks', id), {
+        assignedTo: newAssignee || null
+      });
+      setTasks(tasks.map(t => 
+        t.id === id ? { ...t, assignedTo: newAssignee || null } : t
+      ));
+    } catch (error) {
+      console.error('Ошибка переназначения:', error);
+    }
+  };
+
   const deleteTask = async (id) => {
     try {
       await deleteDoc(doc(db, 'tasks', id));
@@ -90,6 +129,7 @@ function App() {
   const handleLogout = async () => {
     await signOut(auth);
     setUserRole('user');
+    setUserNickname('');
   };
 
   if (loading) return <div style={{ padding: '20px' }}>Загрузка...</div>;
@@ -125,7 +165,7 @@ function App() {
               color: '#333'
             }}>📋 Task Tracker</h1>
             <p style={{ margin: '0', color: '#999', fontSize: '14px' }}>
-              {user.email} • <strong>{userRole}</strong>
+              {userNickname} • <strong>{userRole}</strong>
             </p>
           </div>
           <button 
@@ -174,6 +214,25 @@ function App() {
             onFocus={(e) => e.target.style.borderColor = '#667eea'}
             onBlur={(e) => e.target.style.borderColor = '#e0e0e0'}
           />
+          <select
+            value={assignTo}
+            onChange={(e) => setAssignTo(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '12px',
+              marginBottom: '10px',
+              border: '2px solid #e0e0e0',
+              borderRadius: '8px',
+              fontSize: '16px',
+              boxSizing: 'border-box',
+              outline: 'none'
+            }}
+          >
+            <option value="">Назначить сотруднику...</option>
+            {users.map(u => (
+              <option key={u.id} value={u.nickname}>{u.nickname}</option>
+            ))}
+          </select>
           <button 
             onClick={addTask}
             style={{ 
@@ -231,8 +290,7 @@ function App() {
                   marginBottom: '10px',
                   borderRadius: '10px',
                   display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
+                  flexDirection: 'column',
                   boxShadow: '0 5px 15px rgba(0,0,0,0.1)',
                   transition: 'all 0.3s',
                   borderLeft: task.done ? '5px solid #4caf50' : '5px solid #667eea',
@@ -241,37 +299,61 @@ function App() {
                 onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
                 onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
               >
-                <div
-                  onClick={() => toggleTask(task.id)}
-                  style={{
-                    flex: 1,
-                    cursor: 'pointer',
-                    textDecoration: task.done ? 'line-through' : 'none',
-                    color: task.done ? '#999' : '#333'
-                  }}
-                >
-                  <span style={{ marginRight: '10px' }}>
-                    {task.done ? '✅' : '⭕'}
-                  </span>
-                  {task.text}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <div
+                    onClick={() => toggleTask(task.id)}
+                    style={{
+                      flex: 1,
+                      cursor: 'pointer',
+                      textDecoration: task.done ? 'line-through' : 'none',
+                      color: task.done ? '#999' : '#333'
+                    }}
+                  >
+                    <span style={{ marginRight: '10px' }}>
+                      {task.done ? '✅' : '⭕'}
+                    </span>
+                    {task.text}
+                  </div>
+                  <button
+                    onClick={() => deleteTask(task.id)}
+                    style={{
+                      padding: '5px 10px',
+                      marginLeft: '10px',
+                      background: '#ff6b6b',
+                      color: 'white',
+                      border: 'none',
+                      cursor: 'pointer',
+                      borderRadius: '6px',
+                      transition: 'all 0.3s'
+                    }}
+                    onMouseOver={(e) => e.target.style.background = '#ff5252'}
+                    onMouseOut={(e) => e.target.style.background = '#ff6b6b'}
+                  >
+                    ✕
+                  </button>
                 </div>
-                <button
-                  onClick={() => deleteTask(task.id)}
-                  style={{
-                    padding: '8px 12px',
-                    marginLeft: '10px',
-                    background: '#ff6b6b',
-                    color: 'white',
-                    border: 'none',
-                    cursor: 'pointer',
-                    borderRadius: '6px',
-                    transition: 'all 0.3s'
-                  }}
-                  onMouseOver={(e) => e.target.style.background = '#ff5252'}
-                  onMouseOut={(e) => e.target.style.background = '#ff6b6b'}
-                >
-                  ✕
-                </button>
+
+                <div style={{ marginTop: '10px', display: 'flex', gap: '10px', alignItems: 'center', fontSize: '12px' }}>
+                  <span style={{ color: '#666' }}>
+                    {task.assignedTo ? `Назначено: ${task.assignedTo}` : 'Не назначено'}
+                  </span>
+                  <select
+                    value={task.assignedTo || ''}
+                    onChange={(e) => reassignTask(task.id, e.target.value)}
+                    style={{
+                      padding: '4px',
+                      fontSize: '12px',
+                      border: '1px solid #ddd',
+                      borderRadius: '4px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <option value="">Переназначить...</option>
+                    {users.map(u => (
+                      <option key={u.id} value={u.nickname}>{u.nickname}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
             ))
           )}
