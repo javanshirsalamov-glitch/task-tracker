@@ -15,52 +15,37 @@ function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
-      useEffect(() => {
-  const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-    setUser(currentUser);
-    if (currentUser) {
-      // Загружаем роль пользователя
-      const usersRef = collection(db, 'users');
-      const q = query(usersRef, where('email', '==', currentUser.email));
-      const querySnapshot = await getDocs(q);
-      
-      if (!querySnapshot.empty) {
-        const userData = querySnapshot.docs[0].data();
-        setUserRole(userData.role || 'user');
-      }
-      
-      // Загружаем таски
-      try {
-        const tasksSnapshot = await getDocs(collection(db, 'tasks'));
-        const loadedTasks = [];
-        tasksSnapshot.forEach((doc) => {
-          const task = doc.data();
-          if (userData?.role === 'admin' || task.userId === currentUser.uid) {
-            loadedTasks.push({ id: doc.id, ...task });
-          }
-        });
-        setTasks(loadedTasks);
-      } catch (error) {
-        console.error('Ошибка загрузки:', error);
-      }
-    } else {
-      setTasks([]);
-    }
-    setLoading(false);
-  });
-  return unsubscribe;
-}, []);
-      querySnapshot.forEach((doc) => {
-        const task = doc.data();
-        if (userRole === 'admin' || task.userId === userId) {
-          loadedTasks.push({ id: doc.id, ...task });
+      if (currentUser) {
+        const usersRef = collection(db, 'users');
+        const q = query(usersRef, where('email', '==', currentUser.email));
+        const querySnapshot = await getDocs(q);
+        
+        let role = 'user';
+        if (!querySnapshot.empty) {
+          role = querySnapshot.docs[0].data().role || 'user';
+          setUserRole(role);
         }
-      });
-      setTasks(loadedTasks);
-    } catch (error) {
-      console.error('Ошибка загрузки:', error);
-    }
-  };
+        
+        try {
+          const tasksSnapshot = await getDocs(collection(db, 'tasks'));
+          const loadedTasks = [];
+          tasksSnapshot.forEach((doc) => {
+            const task = doc.data();
+            if (role === 'admin' || task.userId === currentUser.uid) {
+              loadedTasks.push({ id: doc.id, ...task });
+            }
+          });
+          setTasks(loadedTasks);
+        } catch (error) {
+          console.error('Ошибка загрузки:', error);
+        }
+      } else {
+        setTasks([]);
+      }
+      setLoading(false);
+    });
+    return unsubscribe;
+  }, []);
 
   const addTask = async () => {
     if (input.trim() && user) {
